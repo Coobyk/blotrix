@@ -144,9 +144,9 @@ jobs:
         run: |
           set -euo pipefail
           cd dist
-          ZIP=$(ls Blotrix-*-macos-*.zip | head -n1)
-          shasum -a 256 "$ZIP" > "$ZIP.sha256"
-          gh release upload "$TAG" "$ZIP" "$ZIP.sha256" --clobber
+          DMG=$(ls Blotrix-*-macos-*.dmg | head -n1)
+          shasum -a 256 "$DMG" > "$DMG.sha256"
+          gh release upload "$TAG" "$DMG" "$DMG.sha256" --clobber
 
   windows:
     needs: prepare
@@ -171,6 +171,8 @@ jobs:
 
       - name: Build and package
         shell: pwsh
+        env:
+          TAG: ${{ github.ref_type == 'tag' && github.ref_name || inputs.tag }}
         run: |
           $ErrorActionPreference = "Stop"
           Push-Location blood
@@ -186,14 +188,26 @@ jobs:
           }
           New-Item -ItemType Directory -Force -Path dist\win | Out-Null
           Copy-Item blood\build\*.exe dist\win\
-          Copy-Item README.md dist\win\
-          Compress-Archive -Path dist\win\* -DestinationPath dist\blotrix-windows-x86_64.zip -Force
-          $hash = (Get-FileHash dist\blotrix-windows-x86_64.zip -Algorithm SHA256).Hash.ToLower()
-          "$hash  blotrix-windows-x86_64.zip" | Out-File dist\blotrix-windows-x86_64.zip.sha256 -Encoding ascii
+          $iscc = "C:\Program Files (x86)\Inno Setup 6\ISCC.exe"
+          if (-not (Test-Path $iscc)) { $iscc = "C:\Program Files\Inno Setup 6\ISCC.exe" }
+          if (-not (Test-Path $iscc)) {
+            choco install innosetup -y --no-progress
+            $iscc = "C:\Program Files (x86)\Inno Setup 6\ISCC.exe"
+          }
+          $version = $env:TAG -replace '^v', ''
+          & $iscc "/DAppVersion=$version" "packaging\windows\blotrix.iss"
+          if ($LASTEXITCODE -ne 0) { throw "Inno Setup failed" }
+          $exe = Get-ChildItem "dist\Blotrix-*-windows-x64-setup.exe" | Select-Object -First 1
+          if (-not $exe) { throw "Installer exe was not created" }
+          $hash = (Get-FileHash $exe.FullName -Algorithm SHA256).Hash.ToLower()
+          "$hash  $($exe.Name)" | Out-File "$($exe.FullName).sha256" -Encoding ascii
 
       - name: Upload release assets
         shell: pwsh
         env:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ github.ref_type == 'tag' && github.ref_name || inputs.tag }}
-        run: gh release upload $env:TAG dist\blotrix-windows-x86_64.zip dist\blotrix-windows-x86_64.zip.sha256 --clobber
+        run: |
+          $exe = Get-ChildItem "dist\Blotrix-*-windows-x64-setup.exe" | Select-Object -First 1
+          if (-not $exe) { throw "Installer exe was not found" }
+          gh release upload $env:TAG $exe.FullName "$($exe.FullName).sha256" --clobber

@@ -33,5 +33,13 @@ if command -v codesign >/dev/null 2>&1; then
   codesign --force --deep --sign - "$APP" >/dev/null 2>&1 || true
 fi
 
-(cd "$DIST" && rm -f "Blotrix-${VERSION}-macos-${ARCH}.zip" && zip -qry "Blotrix-${VERSION}-macos-${ARCH}.zip" "Blotrix.app")
-echo "built: $DIST/Blotrix-${VERSION}-macos-${ARCH}.zip"
+STAGE="$DIST/dmg-stage"
+rm -rf "$STAGE"
+mkdir -p "$STAGE"
+cp -R "$APP" "$STAGE/"
+ln -s /Applications "$STAGE/Applications"
+DMG="$DIST/Blotrix-${VERSION}-macos-${ARCH}.dmg"
+rm -f "$DMG"
+hdiutil create -volname "Blotrix" -srcfolder "$STAGE" -ov -format UDZO "$DMG" >/dev/null
+rm -rf "$STAGE"
+echo "built: $DMG"

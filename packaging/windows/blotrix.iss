@@ -1,8 +1,10 @@
 ; Inno Setup script for the Blotrix Blood port (Windows x64).
 ; Build the binaries first (in blood/: blood build ...) into a .\dist\win folder, then:
-;   iscc packaging\windows\blotrix.iss
-#define AppName "Blotrix"
+;   iscc /DAppVersion=<version> packaging\windows\blotrix.iss
+#ifndef AppVersion
 #define AppVersion "0.1.4"
+#endif
+#define AppName "Blotrix"
 #define AppPublisher "Coobyk"
 #define AppExe "blotrix-ui.exe"
 
@@ -14,6 +16,7 @@ AppPublisher={#AppPublisher}
 DefaultDirName={autopf}\{#AppName}
 DefaultGroupName={#AppName}
 DisableProgramGroupPage=yes
+OutputDir=..\..\dist
 OutputBaseFilename=Blotrix-{#AppVersion}-windows-x64-setup
 Compression=lzma
 SolidCompression=yes
@@ -29,7 +32,10 @@ Name: "addpath"; Description: "Add Blotrix to PATH"; GroupDescription: "Other:"
 Source: "..\..\dist\win\blotrix-ui.exe"; DestDir: "{app}"; Flags: ignoreversion
 Source: "..\..\dist\win\blotrix.exe"; DestDir: "{app}"; Flags: ignoreversion
 Source: "..\..\dist\win\blotrix-bt.exe"; DestDir: "{app}"; Flags: ignoreversion
+Source: "..\..\dist\win\blotrix-bt-seed.exe"; DestDir: "{app}"; Flags: ignoreversion
 Source: "..\..\dist\win\aria2c.exe"; DestDir: "{app}"; Flags: ignoreversion
+Source: "..\..\README.md"; DestDir: "{app}"; Flags: ignoreversion
+Source: "..\..\LICENSE"; DestDir: "{app}"; Flags: ignoreversion
 
 [Icons]
 Name: "{group}\{#AppName}"; Filename: "{app}\{#AppExe}"
