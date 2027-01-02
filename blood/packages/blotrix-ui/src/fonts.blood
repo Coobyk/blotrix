@@ -5,7 +5,9 @@ pub fn install(mut window: bloodui.Window) needs { std.sys.Fs, std.sys.Env, std.
     let _ = ts.load_system_fonts()
     // Layout measurement uses a slightly wider face than the renderer's Geist,
     // which keeps the renderer from ellipsizing text that visually fits.
-    for path in ["/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf".clone(),
+    for path in ["C:\\Windows\\Fonts\\segoeui.ttf".clone(),
+        "C:\\Windows\\Fonts\\arial.ttf".clone(),
+        "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf".clone(),
         "/usr/share/fonts/truetype/liberation/LiberationSans-Regular.ttf".clone(),
         "/usr/share/fonts/truetype/ubuntu/Ubuntu-R.ttf".clone()] {
         if std.sys.Fs.exists(path.clone()) ?? false {
@@ -15,7 +17,9 @@ pub fn install(mut window: bloodui.Window) needs { std.sys.Fs, std.sys.Env, std.
             break
         }
     }
-    for path in ["/usr/share/fonts/truetype/dejavu/DejaVuSansMono.ttf".clone(),
+    for path in ["C:\\Windows\\Fonts\\consola.ttf".clone(),
+        "C:\\Windows\\Fonts\\cour.ttf".clone(),
+        "/usr/share/fonts/truetype/dejavu/DejaVuSansMono.ttf".clone(),
         "/usr/share/fonts/truetype/liberation/LiberationMono-Regular.ttf".clone(),
         "/usr/share/fonts/truetype/ubuntu/UbuntuMono-R.ttf".clone()] {
         if std.sys.Fs.exists(path.clone()) ?? false {

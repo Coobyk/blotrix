@@ -8,6 +8,16 @@ pub fn home() -> str needs { std.sys.Env } {
         }
         .None => {}
     }
+    if std.os.target() is .Windows {
+        match std.sys.Env.var("APPDATA".clone()) {
+            .Some(v) => if v.trim().len() > 0 { return std.path.join(blotrix.core.util.owned(v.trim()), "Blotrix") },
+            .None => {}
+        }
+        match std.sys.Env.var("USERPROFILE".clone()) {
+            .Some(v) => if v.trim().len() > 0 { return std.path.join(blotrix.core.util.owned(v.trim()), "Blotrix") },
+            .None => {}
+        }
+    }
     let cfg = match std.sys.Env.var("XDG_CONFIG_HOME") {
         .Some(v) => v.trim(),
         .None => "",
@@ -59,6 +69,14 @@ pub fn dht6_path() -> str needs { std.sys.Env } {
 }
 
 pub fn default_save_dir() -> str needs { std.sys.Env } {
+    if std.os.target() is .Windows {
+        match std.sys.Env.var("USERPROFILE".clone()) {
+            .Some(v) => if v.trim().len() > 0 {
+                return std.path.join(blotrix.core.util.owned(v.trim()), "Downloads")
+            },
+            .None => {}
+        }
+    }
     let h = match std.sys.Env.var("HOME") {
         .Some(v) => blotrix.core.util.owned(v.trim()),
         .None => "/tmp".clone(),
