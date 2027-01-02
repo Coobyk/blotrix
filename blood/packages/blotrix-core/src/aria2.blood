@@ -216,14 +216,17 @@ fn launch(s: blotrix.core.settings.Settings) -> bool needs { std.sys.Process, st
     let prog = aria2_program()
     let args = build_args(s)
     if std.os.target() is .Windows {
-        let cmd = std.sys.command(prog)
-        for a in args { std.sys.arg(mut cmd, a) }
-        let child = try { std.sys.spawn_io(cmd, std.sys.SpawnOptions.piped())? } catch { _ => return false }
-        match child.detach() {
-            std.Result.Ok { .. } => {}
-            std.Result.Err { error } => { let _ = error; }
+        let cmdline = "\"${prog}\" "
+        for a in args {
+            cmdline.push("\"")
+            cmdline.push(a.clone())
+            cmdline.push("\" ")
         }
-        return true
+        let cmd = std.sys.command("cmd.exe".clone())
+        std.sys.arg(mut cmd, "/c".clone())
+        std.sys.arg(mut cmd, "start \"\" /B ${cmdline}".clone())
+        let ran = try { let _ = std.sys.Process.run(cmd)?; true } catch { _ => false }
+        return ran
     }
     let cmdline = "${sh_quote(prog)} "
     for a in args {
