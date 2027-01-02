@@ -142,6 +142,7 @@ fn build_args(s: blotrix.core.settings.Settings) -> Vec<str> needs { std.sys.Env
 }
 
 pub fn exe_dir() -> str needs { std.sys.Process } {
+    if std.os.target() is .Windows { return ".".clone() }
     let c = std.sys.command("sh".clone())
     std.sys.arg(mut c, "-c".clone())
     std.sys.arg(mut c, "readlink -f /proc/$$PPID/exe 2>/dev/null".clone())
@@ -180,6 +181,12 @@ fn aria2_program() -> str needs { std.sys.Env, std.sys.Fs, std.sys.Process } {
     dirs.push("/usr/local/bin".clone())
     for d in dirs {
         if d.len() == 0 { continue }
+        if std.os.target() is .Windows {
+            match existing_path(std.path.join(d.clone(), "aria2c.exe".clone())) {
+                .Some(p) => return p,
+                .None => {}
+            }
+        }
         let cand = std.path.join(d.clone(), "aria2c".clone())
         match existing_path(cand) {
             .Some(p) => return p,
@@ -208,6 +215,17 @@ fn read_lock_pid() -> Option<u32> needs { std.sys.Fs, std.sys.Env } {
 fn launch(s: blotrix.core.settings.Settings) -> bool needs { std.sys.Process, std.sys.Fs, std.sys.Env } {
     let prog = aria2_program()
     let args = build_args(s)
+    if std.os.target() is .Windows {
+        let cmd = std.sys.command(prog)
+        for a in args { std.sys.arg(mut cmd, a) }
+        let child = try { std.sys.spawn_io(cmd, std.sys.SpawnOptions.piped())? } catch { _ => return false }
+        let pid = child.detach().ok() ?? 0u32
+        if pid > 0 {
+            let p = std.path.join(blotrix.core.paths.home(), "engine.pid".clone())
+            let _ = try { std.sys.write_text(p, "${pid}")?; () } catch { _ => () }
+        }
+        return true
+    }
     let cmdline = "${sh_quote(prog)} "
     for a in args {
         cmdline.push(sh_quote(a))
@@ -228,7 +246,7 @@ pub fn ensure_engine(s: blotrix.core.settings.Settings) -> bool needs { http.Cli
     if is_alive(e) { return true }
     blotrix.core.paths.ensure_home()
     let _ = blotrix.core.paths.ensure_dir(s.app.defaultSaveDir)
-    let _ = launch(s)
+    if !launch(s) { return false }
     let waited: u64 = 0
     while waited < 120 {
         if is_alive(e) { return true }
