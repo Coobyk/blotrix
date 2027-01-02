@@ -48,7 +48,7 @@ Root: HKCU; Subkey: "Software\Classes\magnet\shell\open\command"; ValueType: str
 Root: HKCU; Subkey: "Software\Classes\blotrix"; ValueType: string; ValueName: ""; ValueData: "URL:Blotrix link"; Flags: uninsdeletekey
 Root: HKCU; Subkey: "Software\Classes\blotrix"; ValueType: string; ValueName: "URL Protocol"; ValueData: ""
 Root: HKCU; Subkey: "Software\Classes\blotrix\shell\open\command"; ValueType: string; ValueName: ""; ValueData: """{app}\{#AppExe}"" ""%1"""
-Root: HKCU; Subkey: "Environment"; ValueType: expandsz; ValueName: "Path"; ValueData: "{olddata};{app}"; Check: NeedsAddPath; Tasks: addpath
+Root: HKCU; Subkey: "Environment"; ValueType: expandsz; ValueName: "Path"; ValueData: "{olddata};{app}"; Check: NeedsAddPath(ExpandConstant('{app}')); Tasks: addpath
 
 [Run]
 Filename: "{app}\{#AppExe}"; Description: "Launch {#AppName}"; Flags: nowait postinstall skipifsilent
@@ -61,5 +61,5 @@ begin
   if not RegQueryStringValue(HKEY_CURRENT_USER, 'Environment', 'Path', OrigPath) then
     Result := true
   else
-    Result := Pos(';' + ExpandConstant('{app}') + ';', ';' + OrigPath + ';') = 0;
+    Result := Pos(';' + Param + ';', ';' + OrigPath + ';') = 0;
 end;
